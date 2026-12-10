@@ -28,5 +28,6 @@
 <div class="page" id="probe" aria-hidden="true"></div>
 <footer><button class="back">返回书架</button><button class="primary" aria-pressed="true" id="reading">阅读</button><button disabled>笔</button><button id="lookup" aria-pressed="false">查词</button><label>Aa <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label></footer>
 </section>
+<section hidden id="study"><header><button class="back">返回书架</button><strong>生词本</strong><span id="total"></span></header><div id="workspace"><nav><input id="filter" type="search" placeholder="搜索单词或书名" aria-label="搜索单词或书名"><div id="list"></div></nav><main id="lesson"></main></div></section>
 <aside><div role="alert" id="msg"></div><div id="remind"></div><small id="offline">正在检查离线资源…</small></aside>
 <script src="vendor/dexie.min.js"></script><script type="module" src="js/app.js"></script></body></html>
