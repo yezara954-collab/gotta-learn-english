@@ -1,3 +1,4 @@
+import * as ink from "./ink.js"
 import {tap,render,prepare,closeCard,mode} from "./words.js"
 import {db} from './db.js'
 import {source,paginate} from './pagination.js'
@@ -15,8 +16,10 @@ function paint(){
  closeCard()
  for(let k=0;k<2;k++){
  const page=k<cols&&list[index+k]
+ pages[k].dataset.start=page?page.start:""
  render(pages[k],page,src.text)
  }
+ ink.draw(pages)
  save()
 }
 function counter(){
@@ -79,12 +82,14 @@ export async function openBook(b,p){
  book=b
  src=source(rows,b.type)
  await prepare(b,src.text)
+ await ink.load(b.id)
  anchor=src.display(Math.min(b.total-1,p?.offset??0))
  document.querySelector('#title').textContent=b.name
  geometry=null
  layout()
 }
 export async function leave(){
+ ink.off()
  clearTimeout(timer)
  mode(false)
  src=null
@@ -93,6 +98,7 @@ export async function leave(){
  list=[]
  await lastWrite
 }
+ ink.setup(turn,mode)
 gestures(article,turn,tap)
 article.tabIndex=0
 new ResizeObserver(layout).observe(article)

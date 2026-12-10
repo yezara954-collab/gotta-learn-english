@@ -67,6 +67,7 @@ async function shelf(){
  if(!confirm('删除《'+b.name+'》及阅读记录？'))return
  await db.transaction('rw',db.tables,async()=>{
  await db.books.delete(b.id)
+ await db.ink.where("id").equals(b.id).delete()
  await db.positions.delete(b.id)
  await db.chapters.where('id').equals(b.id).delete()
  })

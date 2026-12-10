@@ -2,6 +2,7 @@ import {prefs} from './settings.js'
 export function gestures(el,turn,tap){
  let start
  el.onpointerdown=e=>{
+ if(el.classList.contains("writing")){start=null;return}
  if(!e.isPrimary||e.button!==0){start=null;return}
  start=e
  el.setPointerCapture(e.pointerId)

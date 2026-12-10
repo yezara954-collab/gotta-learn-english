@@ -17,9 +17,11 @@ export async function restore(file){
  let data
  try{
  data=JSON.parse(await file.text())
- data.words??=[]
- for(const w of data.words)check(["key","sentence","word","name","detail"].every(k=>typeof w[k]==="string"))
  const check=v=>{if(!v)throw Error()}
+ data.words??=[]
+ data.ink??=[]
+ for(const s of data.ink)check(typeof s.key==="string"&&typeof s.id==="string"&&["blue","black","red","light"].includes(s.color)&&[1,2,4].includes(s.size)&&Array.isArray(s.points)&&s.points.length>0&&s.points.every(p=>Array.isArray(p)&&p.length===4&&p.every(Number.isFinite)))
+ for(const w of data.words)check(["key","sentence","word","name","detail"].every(k=>typeof w[k]==="string"))
  check(data.format==='GLE-1'&&db.tables.every(t=>Array.isArray(data[t.name])))
  const books=new Map()
  for(const b of data.books){

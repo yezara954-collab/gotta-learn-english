@@ -14,3 +14,4 @@ export async function save(name,{type,chunks}){
  })
 }
 db.version(2).stores({words:'key'})
+db.version(3).stores({ink:'key,id'})
