@@ -28,12 +28,23 @@ function button(label,fn){
  el.onclick=run(fn)
  return el
 }
+function cleanTitle(name){
+ const domain=String.raw`(?:www\.)?(?:z-library|z-lib|1lib|b-ok)\.[a-z]{2,12}`
+ const source=new RegExp(String.raw`\s*[(（\[]\s*${domain}(?:\s*[,，;；]\s*${domain})*\s*[)）\]]$`,'i')
+ let title=name.trim(), before
+ do{
+  before=title
+  title=title.replace(/\.(?:pdf|docx|epub|txt)$/i,'').replace(source,'').trim()
+ }while(title!==before)
+ return title||name
+}
 async function shelf(){
  show('home')
  const books=await db.books.toArray(), grid=$('grid')
  grid.replaceChildren()
  if(!books.length)grid.textContent='书架还是空的，请导入第一本书。'
  for(const b of books.sort((a,b)=>b.created-a.created)){
+ if(!b.manualTitle)b.name=cleanTitle(b.name)
  const p=await db.positions.get(b.id)
  const card=document.createElement('div')
  const cover=button(b.name,async()=>{
@@ -49,7 +60,7 @@ async function shelf(){
  actions.className='row'
  actions.append(button('重命名',async()=>{
  const name=prompt('输入书名',b.name)?.trim()
- if(name){await db.books.update(b.id,{name});await shelf()}
+ if(name){await db.books.update(b.id,{name,manualTitle:true});await shelf()}
  }),button('删除',async()=>{
  if(!confirm('删除《'+b.name+'》及阅读记录？'))return
  await db.transaction('rw',db.tables,async()=>{
@@ -81,7 +92,7 @@ function pick(btn,input,fn){
 pick('add','book',async file=>{
  msg('正在解析文件…')
  const data=await extract(file,msg)
- await save(file.name.replace(/\.[^.]+$/,'')||file.name,data)
+ await save(cleanTitle(file.name),data)
  await shelf()
  msg('导入成功')
 })
