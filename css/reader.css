@@ -18,11 +18,32 @@
 }
 .known{text-decoration:underline #86addc 1px;text-underline-offset:.18em}
 .chosen{background:#fff1ac}
-#entry,dialog{position:fixed;z-index:5;width:min(440px,100vw - 20px);padding:0 16px 15px;background:white;color:#182c47;border:1px solid #bad1ee;border-radius:14px;box-shadow:0 10px 38px #18396430;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
-#entry header,dialog header{position:sticky;top:0;background:white;margin-bottom:10px}
-#entry div,dialog details div{white-space:pre-line;margin:10px 0}
-#entry p,dialog p{font:19px/1.55 Georgia,serif;margin:6px 0 12px}
-dialog{width:min(680px,94vw);max-height:85vh}
-dialog::backdrop{background:#132b4855}
-summary{cursor:pointer;padding:12px 0;border-bottom:1px solid #def;color:#1749ae}
+#entry{position:fixed;z-index:5;width:min(440px,100vw - 20px);padding:0 16px 15px;background:white;color:#182c47;border:1px solid #bad1ee;border-radius:14px;box-shadow:0 10px 38px #18396430;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+#entry header{position:sticky;top:0;background:white;margin-bottom:10px}
+#entry div{white-space:pre-line;margin:10px 0}
+#entry p{font:19px/1.55 Georgia,serif;margin:6px 0 12px}
 #entry b{max-height:68px;overflow:auto}
+#entry header{flex-wrap:wrap}
+#study{display:flex;flex-direction:column;overflow:hidden}
+#workspace{display:grid;grid-template-columns:clamp(200px,27%,310px) minmax(0,1fr);flex:1;min-height:0;grid-template-rows:100%}
+#workspace nav{display:flex;flex-direction:column;padding:18px 15px 0 0;border-right:1px solid #dbeafe;gap:12px;min-height:0}
+#filter{font:inherit;border:1px solid #bed2ee;border-radius:10px;padding:10px;min-width:0;width:100%;background:#f8fafc}
+#list,#lesson{overflow:auto;overscroll-behavior:contain}
+#list button{display:block;border:0;width:100%;text-align:left;overflow-wrap:anywhere;color:#334155}
+#list [aria-current]{background:#e4efff;color:#184aa7;font-weight:bold}
+#lesson{padding:10px clamp(16px,4vw,56px) 32px;overflow-wrap:anywhere}
+#lesson h1{font: bold clamp(34px,5vw,58px) Georgia;margin:12px 0;color:#143875}
+#lesson>.row+div.row button{background:#235bd4;color:white}
+#lesson>button{margin:18px 0;display:block}
+#lesson>button:last-child{color:#994337;border:0;padding-left:0}
+.meaning{white-space:pre-line;line-height:1.8}
+#lesson h3{font-size:16px;margin:28px 0 8px;color:#184aa7}
+blockquote{font:22px/1.6 Georgia;margin:0 0 10px;padding:16px;background:#f0f6ff;border-radius:10px}
+mark{background:#ffe9a1}
+@media(max-width:680px){
+ #workspace{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+ #workspace nav{padding:8px 0;border:0;gap:6px}
+ #list{display:flex}
+ #list button{width:auto}
+ #lesson{padding:0 2px 20px}
+}
