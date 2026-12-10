@@ -16,3 +16,13 @@
  #read footer{font-size:14px;gap:4px}
  #read footer button,#read select{padding:4px 7px}
 }
+.known{text-decoration:underline #86addc 1px;text-underline-offset:.18em}
+.chosen{background:#fff1ac}
+#entry,dialog{position:fixed;z-index:5;width:min(440px,100vw - 20px);padding:0 16px 15px;background:white;color:#182c47;border:1px solid #bad1ee;border-radius:14px;box-shadow:0 10px 38px #18396430;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+#entry header,dialog header{position:sticky;top:0;background:white;margin-bottom:10px}
+#entry div,dialog details div{white-space:pre-line;margin:10px 0}
+#entry p,dialog p{font:19px/1.55 Georgia,serif;margin:6px 0 12px}
+dialog{width:min(680px,94vw);max-height:85vh}
+dialog::backdrop{background:#132b4855}
+summary{cursor:pointer;padding:12px 0;border-bottom:1px solid #def;color:#1749ae}
+#entry b{max-height:68px;overflow:auto}
