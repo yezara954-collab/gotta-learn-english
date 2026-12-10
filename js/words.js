@@ -7,12 +7,13 @@ function add(parent,tag,label,action){
  parent.append(el)
  return el
 }
-const card=add(document.body,'div',''), notebook=add(document.body,'dialog','')
+const card=add(document.body,'div','')
 card.id='entry'
 card.hidden=true
 card.setAttribute('role','dialog')
 let active=false,book,text,known,serial=0
 export function closeCard(){
+ stopSpeech()
  serial++
  card.hidden=true
  document.querySelector('.chosen')?.classList.remove('chosen')
@@ -111,6 +112,7 @@ export function tap(e){
  span.classList.add('chosen')
  const head=add(card,'header','')
  add(head,'b',span.textContent)
+ speakButton(head,word)
  const save=add(head,'button','加入生词本')
  save.disabled=true
  add(head,'button','关闭',closeCard)
@@ -142,25 +144,90 @@ export function tap(e){
  }).catch(()=>detail.textContent='查询失败，请重试')
  return true
 }
-$('vocab').onclick=async()=>{
- const rows=await db.words.toArray()
- notebook.replaceChildren()
- const head=add(notebook,'header','')
- add(head,'b','生词本 · '+rows.length)
- add(head,'button','关闭',()=>notebook.close())
- if(!rows.length)add(notebook,'p','打开书，选择「查词」，轻点英文单词即可收藏。')
- for(const w of rows.sort((a,b)=>b.time-a.time)){
-  const item=add(notebook,'details','')
-  add(item,'summary',w.word+' · '+w.name)
-  add(item,'p',w.sentence)
-  add(item,'div',w.detail)
-  add(item,'button','移除',async()=>{
-   if(!confirm('移除这条生词和原句？'))return
-   await db.words.delete(w.key)
-   item.remove()
-   head.firstChild.textContent='生词本 · '+notebook.querySelectorAll('details').length
-  })
+let voice
+function stopSpeech(){
+ if(voice){voice.onerror=null;voice=null;window.speechSynthesis?.cancel()}
+}
+window.addEventListener('pagehide',stopSpeech)
+function speakButton(parent,word){
+ const btn=add(parent,'button','▶ 发音',()=>{
+  stopSpeech()
+  const fail=()=>{btn.textContent='重试发音';$('msg').textContent='发音不可用，请检查设备的英语语音与网络。'}
+  $('msg').textContent=''
+  try{
+   const engine=window.speechSynthesis
+   voice=new SpeechSynthesisUtterance(word)
+   voice.lang='en-US'
+   const local=engine.getVoices().find(v=>v.localService&&v.lang.replace('_','-')==='en-US')
+   if(local)voice.voice=local
+   voice.rate=.9
+   voice.onerror=fail
+   btn.textContent='▶ 发音'
+   engine.speak(voice)
+  }catch{fail()}
+ })
+ btn.setAttribute('aria-label','发音 '+word)
+}
+export async function study(show){
+ let rows=(await db.words.toArray()).sort((a,b)=>b.time-a.time)
+ const filter=$('filter'),list=$('list'),lesson=$('lesson')
+ let matches,index=0
+ filter.value=''
+ function refresh(){
+  const q=filter.value.trim().toLowerCase()
+  matches=rows.filter(w=>(w.word+' '+w.name).toLowerCase().includes(q))
+  $('total').textContent=rows.length+' 条'
+  list.replaceChildren()
+  matches.forEach((w,i)=>add(list,'button',w.word,()=>select(i)))
+  select(Math.min(index,Math.max(0,matches.length-1)))
  }
- notebook.showModal()
- notebook.scrollTop=0
+ function select(i){
+  stopSpeech()
+  index=i
+  lesson.replaceChildren()
+  const w=matches[i]
+  if(!w){
+   add(lesson,'h2',rows.length?'没有匹配的生词':'还没有收藏单词')
+   add(lesson,'p',rows.length?'试试其他拼写或书名。':'在阅读页选择「查词」，轻点单词后选择「加入生词本」。')
+   return
+  }
+  list.querySelector('[aria-current]')?.removeAttribute('aria-current')
+  list.children[i].setAttribute('aria-current','true')
+  list.children[i].scrollIntoView({block:'nearest',inline:'nearest'})
+  const bar=add(lesson,'div','')
+  bar.className='row'
+  add(bar,'button','上一词',()=>select(i-1)).disabled=i===0
+  add(bar,'small',(i+1)+' / '+matches.length)
+  add(bar,'button','下一词',()=>select(i+1)).disabled=i+1===matches.length
+  const title=add(lesson,'div','')
+  title.className='row'
+  add(title,'h1',w.word)
+  speakButton(title,w.word)
+  const lines=w.detail.split('\n')
+  const ipa=lines.findIndex(s=>s.startsWith('音标 '))
+  if(ipa>=0)add(lesson,'div',lines.splice(ipa,1)[0])
+  const toggle=add(lesson,'button','隐藏释义',()=>{
+   meaning.hidden=!meaning.hidden
+   toggle.textContent=meaning.hidden?'显示释义':'隐藏释义'
+  })
+  const meaning=add(lesson,'div',lines.join('\n'))
+  meaning.className='meaning'
+  add(lesson,'h3','书中原句')
+  const sentence=add(lesson,'blockquote','')
+  for(const part of w.sentence.split(/([a-zA-Z]+(?:['’‐-][a-zA-Z]+)*)/g)){
+   if(part.toLowerCase().replaceAll('’',"'").replaceAll('‐','-')===w.word)add(sentence,'mark',part)
+   else sentence.append(part)
+  }
+  add(lesson,'small',w.name)
+  add(lesson,'button','移除收藏',async()=>{
+   if(!confirm('移除这条生词和原句？'))return
+   try{await db.words.delete(w.key)}catch{$('msg').textContent='移除失败，请重试';return}
+   rows=rows.filter(r=>r.key!==w.key)
+   refresh()
+  })
+  lesson.scrollTop=0
+ }
+ filter.oninput=()=>{index=0;refresh()}
+ show('study')
+ refresh()
 }

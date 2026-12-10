@@ -1,3 +1,4 @@
+import {study} from './words.js'
 import {loadSettings} from './settings.js'
 import {db,save} from './db.js'
 import {extract} from './importer.js'
@@ -98,6 +99,7 @@ pick('add','book',async file=>{
  msg('导入成功')
 })
 pick('restore','json',async file=>{if(await restore(file)){await loadSettings();await shelf();msg('备份已恢复')}})
+$("vocab").onclick=run(()=>study(show))
 $('settings').onclick=run(async()=>{show('prefs');await dates()})
 $('export').onclick=run(async()=>{await backup();await dates();msg('已请求下载，请确认 JSON 文件已保存。')})
 for(const b of document.querySelectorAll('.back'))b.onclick=run(async()=>{await leave();await shelf()})
