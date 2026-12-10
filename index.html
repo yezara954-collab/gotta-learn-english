@@ -8,7 +8,7 @@
 <body>
 <button id="update" hidden>有新版本，点击更新</button>
 <section id="home">
-<header><strong>Gotta Learn English</strong><button id="settings">设置</button></header>
+<header><strong>Gotta Learn English</strong><button id="vocab">生词本</button><button id="settings">设置</button></header>
 <div class="row"><h1>书架</h1><button class="primary" id="add">＋ 导入原著</button></div>
 <input hidden type="file" id="book" accept=".txt,.pdf,.docx,.epub">
 <small>PDF · DOCX · TXT · EPUB</small>
@@ -26,7 +26,7 @@
 <header><strong id="title"></strong><span id="count"></span></header>
 <article><div class="page"></div><div class="page"></div></article>
 <div class="page" id="probe" aria-hidden="true"></div>
-<footer><button class="back">返回书架</button><button class="primary" aria-pressed="true" id="reading">阅读</button><button disabled>笔</button><button disabled>查词</button><label>Aa <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label></footer>
+<footer><button class="back">返回书架</button><button class="primary" aria-pressed="true" id="reading">阅读</button><button disabled>笔</button><button id="lookup" aria-pressed="false">查词</button><label>Aa <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label></footer>
 </section>
 <aside><div role="alert" id="msg"></div><div id="remind"></div><small id="offline">正在检查离线资源…</small></aside>
 <script src="vendor/dexie.min.js"></script><script type="module" src="js/app.js"></script></body></html>
