@@ -1,34 +1,95 @@
 import {db} from './db.js'
-const article=document.querySelector('article')
-let book,row,ratio=0,timer
-export async function remember(){
- clearTimeout(timer)
- if(!row)return
- const max=article.scrollHeight-article.clientHeight
- const r=max>0?Math.min(1,Math.max(0,article.scrollTop/max)):0
- ratio=r
- const offset=row.start+Math.round(row.text.length*(max<=0?1:r))
- await db.positions.put({id:book.id,i:row.i,r,offset})
+import {source,paginate} from './pagination.js'
+import {gestures} from './gestures.js'
+const article=document.querySelector('article'),pages=[...article.children]
+const probe=document.querySelector('#probe'),count=document.querySelector('#count')
+let book,src,anchor,index,cols,list,done,timer,geometry,lastWrite
+function save(){
+ const p=src.position(anchor)
+ const progress=done&&index+cols>=list.length?book.total:p.offset
+ lastWrite=db.positions.put({...p,id:book.id,progress})
+ lastWrite.catch(()=>document.querySelector('#msg').textContent='阅读位置保存失败')
 }
-export async function openBook(b,i,r=0){
- const chapter=await db.chapters.get([b.id,i])
- if(!chapter)throw Error('找不到正文，请从备份恢复。')
- row=chapter
+function paint(){
+ for(let k=0;k<2;k++){
+ const page=k<cols&&list[index+k]
+ pages[k].textContent=page?src.text.slice(page.start,page.low):''
+ }
+ save()
+}
+function counter(){
+ const right=Math.min(list.length,index+cols)
+ count.textContent=(index+1)+(right>index+1?'–'+right:'')+' / '+(done?list.length:'…')
+}
+function layout(){
+ if(!src||!article.clientHeight)return
+ const width=Math.min(...pages.map(p=>p.getBoundingClientRect().width).filter(Boolean))
+ const h=pages[0].clientHeight
+ const key=[width,h,getComputedStyle(pages[0]).fontSize,pages[1].clientWidth].join('/')
+ if(key===geometry)return
+ geometry=key
+ clearTimeout(timer)
+ cols=pages[1].clientWidth?2:1
+ probe.style.width=width+'px'
+ probe.style.height=h+'px'
+ list=[]
+ done=false
+ index=-1
+ pages.forEach(p=>p.textContent='')
+ count.textContent='分页中…'
+ const it=paginate(src.text,probe)
+ function batch(){
+ try{
+ const until=performance.now()+10
+ do{
+ const part=it.next()
+ if(part.done){done=true;break}
+ list.push(part.value)
+ }while(performance.now()<until)
+ if(index<0&&(done||list.at(-1).end>anchor)){
+ const n=list.findIndex(p=>p.end>anchor)
+ const first=Math.floor((n<0?list.length-1:n)/cols)*cols
+ if(done||first+cols<=list.length){index=first;paint()}
+ }
+ if(index>=0)counter()
+ if(!done)timer=setTimeout(batch,8)
+ else{
+ probe.textContent=''
+ if(index+cols>=list.length)save()
+ }
+ }catch(e){count.textContent=e.message}
+ }
+ batch()
+}
+function turn(d){
+ if(!src||index<0)return
+ const n=index+d*cols
+ if(n<0||n>=list.length||(!done&&n+cols>list.length))return
+ index=n
+ anchor=list[n].start
+ paint()
+ counter()
+}
+export async function openBook(b,p){
+ const rows=await db.chapters.where('id').equals(b.id).sortBy('i')
+ if(!rows.length)throw Error('未找到正文')
  book=b
+ src=source(rows)
+ anchor=src.display(Math.min(b.total-1,p?.offset??0))
  document.querySelector('#title').textContent=b.name
- document.querySelector('#prev').disabled=i===0
- document.querySelector('#next').disabled=i===b.size-1
- document.querySelector('#count').textContent=(i+1)+' / '+b.size
- article.textContent=row.text
- article.scrollTop=r*(article.scrollHeight-article.clientHeight)
- await remember()
+ geometry=null
+ layout()
 }
-export function step(d){return openBook(book,row.i+d)}
-export async function leave(){await remember();row=null}
-article.onscroll=()=>{
- if(!row)return
+export async function leave(){
  clearTimeout(timer)
- timer=setTimeout(()=>remember().catch(()=>document.querySelector('#msg').textContent='位置保存失败，请检查剩余空间。'),120)
+ src=null
+ pages.forEach(p=>p.textContent='')
+ probe.textContent=''
+ list=[]
+ await lastWrite
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&row)remember()})
-window.addEventListener('resize',()=>{if(row)article.scrollTop=ratio*(article.scrollHeight-article.clientHeight)})
+gestures(article,turn)
+document.querySelector('#reading').onclick=()=>article.focus()
+article.tabIndex=0
+new ResizeObserver(layout).observe(article)
+document.addEventListener('typesize',layout)

@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Gotta Learn English</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/base.css"></head>
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/reader.css"><link rel="stylesheet" href="css/settings.css"></head>
 <body>
 <button id="update" hidden>有新版本，点击更新</button>
 <section id="home">
@@ -16,16 +16,17 @@
 </section>
 <section hidden id="prefs">
 <header><button class="back">返回书架</button><strong>设置</strong></header>
-<h1>备份</h1><p id="last"></p>
+<h1>阅读</h1><label>字号 <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label> <label>翻页 <select id="direction"><option value="x">左右翻页</option><option value="y">上下整页翻动</option></select></label><h1>备份</h1><p id="last"></p>
 <button id="export" class="primary">导出全部数据</button> <button id="restore">导入备份</button>
 <input hidden type="file" id="json" accept=".json">
 <p>备份包括书名、提取的正文和阅读位置。请将 JSON 文件保存到「文件」，妥善保管。</p>
 <p id="persist"></p>
 </section>
 <section hidden id="read">
-<header><button class="back">返回书架</button><strong id="title"></strong></header>
-<article tabindex="0"></article>
-<footer><button id="prev">上一段</button><span id="count"></span><button id="next">下一段</button></footer>
+<header><strong id="title"></strong><span id="count"></span></header>
+<article><div class="page"></div><div class="page"></div></article>
+<div class="page" id="probe" aria-hidden="true"></div>
+<footer><button class="back">返回书架</button><button class="primary" aria-pressed="true" id="reading">阅读</button><button disabled>笔</button><button disabled>查词</button><label>Aa <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label></footer>
 </section>
 <aside><div role="alert" id="msg"></div><div id="remind"></div><small id="offline">正在检查离线资源…</small></aside>
 <script src="vendor/dexie.min.js"></script><script type="module" src="js/app.js"></script></body></html>

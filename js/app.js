@@ -1,7 +1,8 @@
+import {loadSettings} from './settings.js'
 import {db,save} from './db.js'
 import {extract} from './importer.js'
 import {backup,restore} from './backup.js'
-import {openBook,step,leave} from './reader.js'
+import {openBook,leave} from './reader.js'
 import {init} from './pwa.js'
 const $=id=>document.getElementById(id)
 const msg=s=>$('msg').textContent=s
@@ -49,12 +50,12 @@ async function shelf(){
  const card=document.createElement('div')
  const cover=button(b.name,async()=>{
  show('read')
- try{await openBook(b,p?.i??0,p?.r??0)}catch(e){show('home');throw e}
+ try{await openBook(b,p)}catch(e){show('home');throw e}
  })
  cover.className='cover'
  const bar=document.createElement('progress')
  bar.max=b.total
- bar.value=p?.offset??0
+ bar.value=p?.progress??p?.offset??0
  cover.append(bar,Math.floor(bar.value/b.total*100)+'%')
  const actions=document.createElement('div')
  actions.className='row'
@@ -96,12 +97,10 @@ pick('add','book',async file=>{
  await shelf()
  msg('导入成功')
 })
-pick('restore','json',async file=>{if(await restore(file)){await shelf();msg('备份已恢复')}})
+pick('restore','json',async file=>{if(await restore(file)){await loadSettings();await shelf();msg('备份已恢复')}})
 $('settings').onclick=run(async()=>{show('prefs');await dates()})
 $('export').onclick=run(async()=>{await backup();await dates();msg('已请求下载，请确认 JSON 文件已保存。')})
 for(const b of document.querySelectorAll('.back'))b.onclick=run(async()=>{await leave();await shelf()})
-$('prev').onclick=run(()=>step(-1))
-$('next').onclick=run(()=>step(1))
 async function persist(){
  let ok=false
  try{ok=await navigator.storage?.persist?.()}catch{}
@@ -110,6 +109,7 @@ async function persist(){
 init()
 persist()
 run(async()=>{
+ await loadSettings()
  if(!await db.settings.get('start'))await db.settings.put({key:'start',time:Date.now()})
  await shelf()
 })()

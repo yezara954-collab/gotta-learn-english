@@ -18,4 +18,3 @@ small{color:#526782}
 aside{padding-top:8px}
 #msg,#remind{color:#1749ae;overflow-wrap:anywhere}
 #read{display:flex;flex-direction:column}
-article{white-space:pre-wrap;overflow:auto;overscroll-behavior:none;flex:1;font:21px/1.75 Georgia,serif;overflow-wrap:anywhere;width:min(100%,740px);margin:auto;padding:16px 0}
