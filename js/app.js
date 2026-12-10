@@ -1,0 +1,104 @@
+import {db,save} from './db.js'
+import {extract} from './importer.js'
+import {backup,restore} from './backup.js'
+import {openBook,step,leave} from './reader.js'
+import {init} from './pwa.js'
+const $=id=>document.getElementById(id)
+const msg=s=>$('msg').textContent=s
+function show(id){
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id)
+ $('remind').hidden=id!=='home'
+ msg('')
+}
+let busy=false
+function run(fn){
+ return async()=>{
+ if(busy)return
+ busy=true
+ msg('')
+ try{await fn()}catch(e){
+ console.error(e)
+ msg(/quota/i.test(e.name+e.message)?'设备存储空间不足，请释放空间后重试。':'操作失败，'+e.message)
+ }finally{busy=false}
+ }
+}
+function button(label,fn){
+ const el=document.createElement('button')
+ el.textContent=label
+ el.onclick=run(fn)
+ return el
+}
+async function shelf(){
+ show('home')
+ const books=await db.books.toArray(), grid=$('grid')
+ grid.replaceChildren()
+ if(!books.length)grid.textContent='书架还是空的，请导入第一本书。'
+ for(const b of books.sort((a,b)=>b.created-a.created)){
+ const p=await db.positions.get(b.id)
+ const card=document.createElement('div')
+ const cover=button(b.name,async()=>{
+ show('read')
+ try{await openBook(b,p?.i??0,p?.r??0)}catch(e){show('home');throw e}
+ })
+ cover.className='cover'
+ const bar=document.createElement('progress')
+ bar.max=b.total
+ bar.value=p?.offset??0
+ cover.append(bar,Math.floor(bar.value/b.total*100)+'%')
+ const actions=document.createElement('div')
+ actions.className='row'
+ actions.append(button('重命名',async()=>{
+ const name=prompt('输入书名',b.name)?.trim()
+ if(name){await db.books.update(b.id,{name});await shelf()}
+ }),button('删除',async()=>{
+ if(!confirm('删除《'+b.name+'》及阅读记录？'))return
+ await db.transaction('rw',db.tables,async()=>{
+ await db.books.delete(b.id)
+ await db.positions.delete(b.id)
+ await db.chapters.where('id').equals(b.id).delete()
+ })
+ await shelf()
+ }))
+ card.append(cover,actions)
+ grid.append(card)
+ }
+ await dates()
+}
+async function dates(){
+ const time=(await db.settings.get('export'))?.time
+ const start=(await db.settings.get('start'))?.time
+ $('last').textContent=time?'上次导出请求 '+new Date(time).toLocaleString():'尚未导出备份'
+ $('remind').textContent=Date.now()-(time||start)>=604800000?'已有 7 天未导出，请前往设置备份。':''
+}
+function pick(btn,input,fn){
+ $(btn).onclick=()=>{if(!busy)$(input).click()}
+ $(input).onchange=run(async()=>{
+ const file=$(input).files[0]
+ $(input).value=''
+ if(file)await fn(file)
+ })
+}
+pick('add','book',async file=>{
+ msg('正在解析文件…')
+ const data=await extract(file,msg)
+ await save(file.name.replace(/\.[^.]+$/,'')||file.name,data)
+ await shelf()
+ msg('导入成功')
+})
+pick('restore','json',async file=>{if(await restore(file)){await shelf();msg('备份已恢复')}})
+$('settings').onclick=run(async()=>{show('prefs');await dates()})
+$('export').onclick=run(async()=>{await backup();await dates();msg('已请求下载，请确认 JSON 文件已保存。')})
+for(const b of document.querySelectorAll('.back'))b.onclick=run(async()=>{await leave();await shelf()})
+$('prev').onclick=run(()=>step(-1))
+$('next').onclick=run(()=>step(1))
+async function persist(){
+ let ok=false
+ try{ok=await navigator.storage?.persist?.()}catch{}
+ $('persist').textContent=ok?'已获持久存储权限，仍请定期备份。':'未获得持久存储权限，请定期备份。'
+}
+init()
+persist()
+run(async()=>{
+ if(!await db.settings.get('start'))await db.settings.put({key:'start',time:Date.now()})
+ await shelf()
+})()
