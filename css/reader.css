@@ -55,3 +55,4 @@ article .page{position:relative}
 #tools>*{font:inherit;padding:4px 8px;min-height:44px;color:#1749ae;background:white;border:1px solid #abcaf4;border-radius:8px;flex:none}
 #read header{min-height:65px}
 #pen[aria-pressed=true]{background:#245bd6;color:white}
+#tools #eraser[aria-pressed="true"]{background:#1749ae;color:white}

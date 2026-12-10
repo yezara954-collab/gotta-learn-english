@@ -14,12 +14,18 @@ export async function load(id){
 }
 export function off(){
  finish()
+ erase(false)
  article.classList.remove('writing')
  $('pen').setAttribute('aria-pressed','false')
  $('tools').hidden=true
  $('title').hidden=false
 }
+function erase(on){
+ $('eraser').setAttribute('aria-pressed',String(on))
+}
 export function setup(turn,mode){
+ $('eraser').onclick=()=>{finish();erase($('eraser').getAttribute('aria-pressed')!=='true')}
+ $('brush').onchange=()=>erase(false)
  for(const id of ['reading','lookup'])$(id).addEventListener('click',off,true)
  $('pen').onclick=()=>{
   mode(false)
@@ -70,20 +76,44 @@ function style(ctx,s){
  ctx.strokeStyle=colors[s.color]
  ctx.lineCap='round'
 }
+// Translate neighbouring strokes as one unit, without mutating their saved coordinates.
+function groups(l){
+ const boxes=new Map()
+ for(const s of strokes){
+  const key=s.points[0][0],r=l.map.get(key)
+  if(!r||!s.points.every(p=>p[0]===key))continue
+  const b=boxes.get(key)||{left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity}
+  for(const [,dx,dy] of s.points){
+   const x=r.x+dx*l.em,y=r.y+dy*l.em
+   b.left=Math.min(b.left,x);b.right=Math.max(b.right,x)
+   b.top=Math.min(b.top,y);b.bottom=Math.max(b.bottom,y)
+  }
+  boxes.set(key,b)
+ }
+ for(const b of boxes.values()){
+  b.x=Math.max(2-b.left,Math.min(0,l.width-2-b.right))
+  b.y=Math.max(2-b.top,Math.min(0,l.height-2-b.bottom))
+ }
+ return boxes
+}
 function repaint(){
  for(const l of layers){
   l.ctx.clearRect(0,0,l.width,l.height)
   l.hits=[]
+  l.boxes=groups(l)
   for(const s of strokes){
    let prev
+   const first=s.points[0][0]
+   const shift=s.points.every(p=>p[0]===first)?l.boxes.get(first):null
    style(l.ctx,s)
    for(const [key,dx,dy,p] of s.points){
     const r=l.map.get(key)
     if(!r){prev=null;continue}
-    const pt=[r.x+dx*l.em,r.y+dy*l.em,p]
-    if(prev&&Math.hypot(pt[0]-prev[0],pt[1]-prev[1])>l.em*1.4)prev=null
+    const pt=[r.x+dx*l.em+(shift?.x||0),r.y+dy*l.em+(shift?.y||0),p]
+    if(prev&&prev.key!==key&&Math.abs(l.map.get(prev.key).y-r.y)>l.em)prev=null
+    pt.key=key
     segment(l.ctx,prev||pt,pt,s)
-    l.hits.push([pt,s])
+    l.hits.push([prev||pt,pt,s])
     prev=pt
    }
   }
@@ -116,7 +146,7 @@ export function draw(pages){
    if(current||e.button!==0)return
    e.preventDefault()
    canvas.setPointerCapture(e.pointerId)
-   current={kind:e.pointerType,id:e.pointerId,layer,rect:canvas.getBoundingClientRect(),raw:[],color:$('brush').value,size:+$('weight').value}
+   current={kind:e.pointerType,id:e.pointerId,layer,rect:canvas.getBoundingClientRect(),raw:[],color:$('eraser').getAttribute('aria-pressed')==='true'?'erase':$('brush').value,size:+$('weight').value}
    style(ctx,current)
    move(e)
   }
@@ -136,8 +166,12 @@ function move(e){
  const x=e.clientX-c.rect.left,y=e.clientY-c.rect.top
  const l=c.layer
  if(c.color==='erase'){
-  const hit=l.hits.find(([pt])=>Math.hypot(x-pt[0],y-pt[1])<12)
-  if(hit)commit(hit[1],false)
+  const hit=l.hits.findLast(([a,b])=>{
+   const dx=b[0]-a[0],dy=b[1]-a[1]
+   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)))
+   return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<6+c.size*2
+  })
+  if(hit)commit(hit[2],false)
   return
  }
  const pt=[x,y,e.pointerType==='pen'?e.pressure:.5]
@@ -159,13 +193,27 @@ function finish(){
   }
   return best
  }
- // Compact strokes keep one anchor. Long underlines follow each word across wraps.
- const mid=raw[Math.floor(raw.length/2)]
- const compact=raw.every(([x,y])=>Math.abs(x-mid[0])<3*l.em&&Math.abs(y-mid[1])<3*l.em)
- const anchor=nearest(...mid)
+ // Only underlines track multiple words. Keep loops, letters and symbols rigid.
+ let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+ for(const [x,y] of raw){
+  left=Math.min(left,x);right=Math.max(right,x)
+  top=Math.min(top,y);bottom=Math.max(bottom,y)
+ }
+ const cx=(left+right)/2,cy=(top+bottom)/2
+ const line=right-left>2*l.em&&bottom-top<.55*l.em
+ let anchor=nearest(cx,cy)
+ if(!line){
+  let best=l.em*.72
+  for(const [key,b] of l.boxes){
+   if(Math.max(right,b.right+b.x)-Math.min(left,b.left+b.x)>9*l.em)continue
+   const d=Math.hypot(Math.max(0,b.left+b.x-right,left-b.right-b.x),Math.max(0,b.top+b.y-bottom,top-b.bottom-b.y))
+   if(d<best){best=d;anchor=key}
+  }
+ }
+ const offset=line?null:l.boxes.get(anchor)
  const points=raw.map(([x,y,p])=>{
-  const k=compact?anchor:nearest(x,y),r=l.map.get(k)
-  return [k,(x-r.x)/l.em,(y-r.y)/l.em,p]
+  const k=line?nearest(x,cy):anchor,r=l.map.get(k)
+  return [k,(x-r.x-(offset?.x||0))/l.em,(y-r.y-(offset?.y||0))/l.em,p]
  })
  commit({key:crypto.randomUUID(),id:book,time:Date.now(),points,color,size},true)
 }
