@@ -13,3 +13,4 @@ export async function save(name,{type,chunks}){
  await db.chapters.bulkAdd(rows)
  })
 }
+db.version(2).stores({words:'key'})

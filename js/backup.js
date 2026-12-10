@@ -17,6 +17,8 @@ export async function restore(file){
  let data
  try{
  data=JSON.parse(await file.text())
+ data.words??=[]
+ for(const w of data.words)check(["key","sentence","word","name","detail"].every(k=>typeof w[k]==="string"))
  const check=v=>{if(!v)throw Error()}
  check(data.format==='GLE-1'&&db.tables.every(t=>Array.isArray(data[t.name])))
  const books=new Map()

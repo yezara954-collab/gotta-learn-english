@@ -1,3 +1,4 @@
+import {tap,render,prepare,closeCard,mode} from "./words.js"
 import {db} from './db.js'
 import {source,paginate} from './pagination.js'
 import {gestures} from './gestures.js'
@@ -11,9 +12,10 @@ function save(){
  lastWrite.catch(()=>document.querySelector('#msg').textContent='阅读位置保存失败')
 }
 function paint(){
+ closeCard()
  for(let k=0;k<2;k++){
  const page=k<cols&&list[index+k]
- pages[k].textContent=page?src.text.slice(page.start,page.low):''
+ render(pages[k],page,src.text)
  }
  save()
 }
@@ -27,6 +29,7 @@ function layout(){
  const h=pages[0].clientHeight
  const key=[width,h,getComputedStyle(pages[0]).fontSize,pages[1].clientWidth].join('/')
  if(key===geometry)return
+ closeCard()
  geometry=key
  clearTimeout(timer)
  cols=pages[1].clientWidth?2:1
@@ -74,7 +77,8 @@ export async function openBook(b,p){
  const rows=await db.chapters.where('id').equals(b.id).sortBy('i')
  if(!rows.length)throw Error('未找到正文')
  book=b
- src=source(rows)
+ src=source(rows,b.type)
+ await prepare(b,src.text)
  anchor=src.display(Math.min(b.total-1,p?.offset??0))
  document.querySelector('#title').textContent=b.name
  geometry=null
@@ -82,14 +86,14 @@ export async function openBook(b,p){
 }
 export async function leave(){
  clearTimeout(timer)
+ mode(false)
  src=null
  pages.forEach(p=>p.textContent='')
  probe.textContent=''
  list=[]
  await lastWrite
 }
-gestures(article,turn)
-document.querySelector('#reading').onclick=()=>article.focus()
+gestures(article,turn,tap)
 article.tabIndex=0
 new ResizeObserver(layout).observe(article)
 document.addEventListener('typesize',layout)
