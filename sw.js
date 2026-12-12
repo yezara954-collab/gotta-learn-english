@@ -1,4 +1,4 @@
-const version='stage71-hardcovers', assets=[
+const version='stage72-jump', assets=[
  "assets/icons/apple-touch-icon.png",
  "assets/icons/icon-192.png",
  "assets/icons/icon-512.png",

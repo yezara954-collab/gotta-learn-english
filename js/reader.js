@@ -77,6 +77,7 @@ function layout(){
  const first=Math.floor((n<0?list.length-1:n)/cols)*cols
  if(done||first+cols<=list.length){index=first;paint()}
  }
+ if(jumpDialog.open)checkJump()
  if(index>=0)counter()
  if(!done)timer=setTimeout(batch,8)
  else{
@@ -114,6 +115,7 @@ export async function openBook(b,p){
 }
 export async function leave(){
  ready=false
+ jumpDialog.close()
  ink.off()
  clearTimeout(timer)
  mode(false)
@@ -140,3 +142,48 @@ window.addEventListener('resize',resized)
 window.addEventListener('orientationchange',resized)
 window.visualViewport?.addEventListener('resize',resized)
 document.addEventListener('bookfont',e=>{if(ready){ink.finish();book.font=e.detail;layout()}})
+
+const jumpDialog=document.querySelector('#jumpDialog')
+const jumpNumber=document.querySelector('#jumpNumber')
+const jumpHint=document.querySelector('#jumpHint')
+let requestedPage=null
+document.querySelector('#openJump').onclick=()=>{
+ if(!ready)return
+ requestedPage=null
+ jumpNumber.value=String(Math.max(1,index+1))
+ jumpHint.textContent=done?'共 '+list.length+' 页':'正在分页，可先输入目标页码。'
+ jumpDialog.showModal()
+ jumpNumber.focus()
+ jumpNumber.select()
+}
+document.querySelector('#cancelJump').onclick=()=>jumpDialog.close()
+jumpNumber.oninput=()=>{requestedPage=null;jumpHint.textContent=''}
+document.querySelector('#jumpForm').onsubmit=e=>{
+ e.preventDefault()
+ const value=jumpNumber.value.trim()
+ if(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)<1){
+  jumpHint.textContent='请输入从 1 开始的整数页码。'
+  return
+ }
+ requestedPage=Number(value)
+ checkJump()
+}
+function checkJump(){
+ if(requestedPage===null)return
+ if(done&&requestedPage>list.length){
+  jumpHint.textContent='本书共 '+list.length+' 页，请重新输入。'
+  requestedPage=null
+  return
+ }
+ const first=Math.floor((requestedPage-1)/cols)*cols
+ if(requestedPage>list.length||(!done&&first+cols>list.length)){
+  jumpHint.textContent='正在定位第 '+requestedPage+' 页…'
+  return
+ }
+ index=first
+ anchor=list[requestedPage-1].start
+ requestedPage=null
+ jumpDialog.close()
+ paint()
+ counter()
+}

@@ -66,3 +66,4 @@ article .page{position:relative}
 #reviewCard small{display:block;margin:12px 0}
 #reviewCard button{margin:8px 8px 8px 0}
 #reviewCard input{font:inherit;max-width:100%;padding:10px;border:1px solid #abcaf4;border-radius:6px}
+#jumpDialog{border:1px solid #abcaf4;border-radius:14px;color:#193868;padding:22px;max-width:90vw}#jumpDialog::backdrop{background:#18345155}#jumpNumber{font:inherit;text-align:center;padding:8px;border:1px solid #abcaf4;border-radius:6px}
