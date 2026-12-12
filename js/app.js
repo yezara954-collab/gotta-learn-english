@@ -108,6 +108,18 @@ $("vocab").onclick=run(()=>study(show))
 $('settings').onclick=run(async()=>{show('prefs');$('bookLayers').textContent=(await db.books.toArray()).filter(b=>b.font).map(b=>b.name+' · 当前批注属于：'+b.font+' 字号').join(' ｜ ');await dates()})
 $('export').onclick=run(async()=>{await backup();await dates();msg('已请求下载，请确认 JSON 文件已保存。')})
 for(const b of document.querySelectorAll('.back'))b.onclick=run(async()=>{await leave();await shelf()})
+$('clearLocal').onclick=run(async()=>{
+ const counts=await Promise.all([db.books.count(),db.words.count(),db.ink.count(),db.fixedInk.count()])
+ const answer=prompt('将永久清除本机的 '+counts[0]+' 本书、'+counts[1]+' 条生词、'+(counts[2]+counts[3])+' 笔批注，以及阅读位置、复习进度和设置。输入「清除」确认。')
+ if(answer?.trim()!=='清除'){msg('已取消，数据已保留。');return}
+ await db.transaction('rw',db.tables,async()=>{
+  for(const table of db.tables)await table.clear()
+  await db.settings.put({key:'start',time:Date.now()})
+ })
+ await loadSettings()
+ await shelf()
+ msg('本机数据已清除。')
+})
 async function persist(){
  let ok=false
  try{ok=await navigator.storage?.persist?.()}catch{}
