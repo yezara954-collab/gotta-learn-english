@@ -150,7 +150,7 @@ function stopSpeech(){
 }
 window.addEventListener('pagehide',stopSpeech)
 function speakButton(parent,word){
- const btn=add(parent,'button','▶ 发音',()=>{
+ const btn=add(parent,'button','发音',()=>{
   stopSpeech()
   const fail=()=>{btn.textContent='重试发音';$('msg').textContent='发音不可用，请检查设备的英语语音与网络。'}
   $('msg').textContent=''
@@ -162,10 +162,11 @@ function speakButton(parent,word){
    if(local)voice.voice=local
    voice.rate=.9
    voice.onerror=fail
-   btn.textContent='▶ 发音'
+   btn.textContent='发音'
    engine.speak(voice)
   }catch{fail()}
  })
+ btn.classList.add('pronounce')
  btn.setAttribute('aria-label','发音 '+word)
 }
 export async function study(show){

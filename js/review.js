@@ -31,6 +31,7 @@ export async function review(show){
  panel.replaceChildren()
  element('p','待复习 '+due.length+'　新词 '+fresh.length+'　已掌握 '+mastered)
  if(!queue.length){
+  if(cards.length){const badge=document.createElement('img');badge.src='assets/stickers/smile.png';badge.className='completedBadge';badge.alt='';panel.append(badge)}
   element('h2',cards.length?'今日当前到期的单词已复习完成':'还没有收藏单词')
   if(cards.length)element('p','下次复习时间 '+new Date(Math.min(...cards.map(c=>c.state.due))).toLocaleString())
   else element('p','在阅读页查词并加入生词本后，即可开始复习。')

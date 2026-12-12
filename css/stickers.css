@@ -1,0 +1,7 @@
+#home>.row{background:linear-gradient(110deg,#eaf2ff,#f7faff);border-radius:14px;padding:12px clamp(12px,3vw,32px);margin:16px 0 8px}
+#home h1{display:flex;align-items:center;gap:clamp(8px,2vw,24px);color:#193868}
+.rest{width:clamp(62px,12vw,135px);height:auto}
+#study header strong::before,.pronounce::before{content:"";display:inline-block;vertical-align:middle;background:center/contain no-repeat;margin-right:6px}
+#study header strong::before{width:24px;height:24px;background-image:url(../assets/stickers/star.png)}
+.pronounce::before{width:32px;height:24px;background-image:url(../assets/stickers/cassette.png)}
+.completedBadge{width:94px;height:auto;display:block;margin:25px 0 10px}
