@@ -49,12 +49,19 @@ async function shelf(){
  for(const b of books.sort((a,b)=>b.created-a.created)){
  if(!b.manualTitle)b.name=cleanTitle(b.name)
  const p=await db.positions.get(b.id)
+ if(p?.progress>=b.total&&!b.finished){await db.books.update(b.id,{finished:true});b.finished=true}
  const card=document.createElement('div')
  const cover=button(b.name,async()=>{
  show('read')
  try{await openBook(b,p)}catch(e){show('home');throw e}
  })
  cover.className='cover'
+ const title=document.createElement('span')
+ title.textContent=b.name
+ const art=document.createElement('img')
+ art.src='assets/stickers/'+(b.finished?'sleeping':'reading')+'.png'
+ art.alt=b.finished?'已读完':'阅读中'
+ cover.replaceChildren(title,art)
  const bar=document.createElement('progress')
  bar.max=b.total
  bar.value=p?.progress??p?.offset??0

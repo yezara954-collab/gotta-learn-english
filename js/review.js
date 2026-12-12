@@ -31,7 +31,8 @@ export async function review(show){
  panel.replaceChildren()
  element('p','待复习 '+due.length+'　新词 '+fresh.length+'　已掌握 '+mastered)
  if(!queue.length){
-  if(cards.length){const badge=document.createElement('img');badge.src='assets/stickers/smile.png';badge.className='completedBadge';badge.alt='';panel.append(badge)}
+  const rounds=(await db.settings.get('reviewRounds'))?.count||0
+  if(cards.length){const badge=document.createElement('img');badge.src='assets/stickers/'+(rounds>0&&rounds%2===0?'guitar':'heart')+'.png';badge.className='completedBadge';badge.alt='';panel.append(badge)}
   element('h2',cards.length?'今日当前到期的单词已复习完成':'还没有收藏单词')
   if(cards.length)element('p','下次复习时间 '+new Date(Math.min(...cards.map(c=>c.state.due))).toLocaleString())
   else element('p','在阅读页查词并加入生词本后，即可开始复习。')
@@ -79,7 +80,11 @@ export async function review(show){
    const level=rating==='忘了'?0:rating==='模糊'?Math.max(0,previous-1):Math.min(intervals.length-1,previous+1)
    const time=Date.now(),state={level,time,due:time+intervals[level]*60000}
    try{
-    await db.transaction('rw',db.words,async()=>{
+    await db.transaction('rw',db.words,db.settings,async()=>{
+     if(index+1===queue.length){
+      const rounds=await db.settings.get('reviewRounds')
+      await db.settings.put({key:'reviewRounds',count:(rounds?.count||0)+1,time})
+     }
      for(const row of card.entries)await db.words.update(row.key,{review:state})
     })
    }catch{busy=false;element('p','进度保存失败，请重试。');return}

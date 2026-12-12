@@ -1,4 +1,4 @@
-const version='stage7-stickers', assets=[
+const version='stage71-hardcovers', assets=[
  "assets/icons/apple-touch-icon.png",
  "assets/icons/icon-192.png",
  "assets/icons/icon-512.png",
@@ -27,6 +27,7 @@ const version='stage7-stickers', assets=[
 ]
 assets.push('js/review.js','js/review-config.js','js/ink.js',"js/words.js",...Array.from("abcdefghijklmnopqrstuvwxyz",c=>"dict/"+c+".json"))
 assets.push('css/stickers.css',...['rest','cassette','star','smile'].map(name=>'assets/stickers/'+name+'.png'))
+assets.push(...['reading','sleeping','heart','guitar'].map(name=>'assets/stickers/'+name+'.png'))
 const prefix='gle:'+self.registration.scope+':', key=prefix+version
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(assets.map(a=>new Request(a,{cache:'reload'})))))
 self.onmessage=e=>{if(e.data==='activate')e.waitUntil(self.skipWaiting())}

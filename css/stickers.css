@@ -5,3 +5,10 @@
 #study header strong::before{width:24px;height:24px;background-image:url(../assets/stickers/star.png)}
 .pronounce::before{width:32px;height:24px;background-image:url(../assets/stickers/cassette.png)}
 .completedBadge{width:94px;height:auto;display:block;margin:25px 0 10px}
+#grid{grid-template-columns:repeat(auto-fill,minmax(min(185px,100%),1fr));align-items:end;gap:24px}
+#grid>div{padding:10px 8px 0;border-bottom:6px solid #bd9a70}
+.cover{position:relative;isolation:isolate;width:min(100%,245px);margin:auto;aspect-ratio:3/4;align-content:space-evenly;justify-items:center;padding:16px 12px 12px 24px;border:1px solid #284669;border-left:10px ridge #55779b;border-radius:3px 8px 7px 3px;background-color:#355579;background-image:repeating-linear-gradient(2deg,transparent 0 2px,#ffffff0a 2px 3px),repeating-linear-gradient(91deg,transparent 0 2px,#ffffff09 2px 3px);color:#fff5d8;box-shadow:2px -2px #e9e2cf,3px -3px #acaa9f,4px -5px #f8f4e9,5px -6px #455c73,4px 6px 9px #172c432a}
+.cover span{font:600 clamp(17px,2vw,23px)/1.2 Georgia,serif;overflow-wrap:anywhere}
+.cover img{width:82%;height:clamp(80px,10vw,124px);object-fit:contain}
+.cover::after{content:'';pointer-events:none;position:absolute;inset:6px;border:1px solid #f4dfb977;border-radius:2px}
+.completedBadge{width:140px}

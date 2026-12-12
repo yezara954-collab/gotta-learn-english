@@ -11,7 +11,12 @@ let ready=false
 function save(){
  const p=src.position(anchor)
  const progress=done&&index+cols>=list.length?book.total:p.offset
- lastWrite=db.positions.put({...p,id:book.id,progress})
+ const id=book.id
+ const completed=progress===book.total
+ lastWrite=db.transaction('rw',db.positions,db.books,async()=>{
+  await db.positions.put({...p,id,progress})
+  if(completed)await db.books.update(id,{finished:true})
+ })
  lastWrite.catch(()=>document.querySelector('#msg').textContent='阅读位置保存失败')
 }
 function paint(){
