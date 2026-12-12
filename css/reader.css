@@ -56,3 +56,7 @@ article .page{position:relative}
 #read header{min-height:65px}
 #pen[aria-pressed=true]{background:#245bd6;color:white}
 #tools #eraser[aria-pressed="true"]{background:#1749ae;color:white}
+#read article{display:block;position:relative;width:100%;touch-action:pinch-zoom}
+#read article .page{position:absolute;top:50%;width:800px;height:1100px;transform:translate(-50%,-50%) scale(var(--zoom));transform-origin:center;touch-action:pinch-zoom}
+#read article.writing .page{touch-action:none}
+.page,#probe{-webkit-text-size-adjust:none;text-size-adjust:none}

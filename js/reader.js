@@ -1,3 +1,4 @@
+import {lockFont} from './settings.js'
 import * as ink from "./ink.js"
 import {tap,render,prepare,closeCard,mode} from "./words.js"
 import {db} from './db.js'
@@ -6,6 +7,7 @@ import {gestures} from './gestures.js'
 const article=document.querySelector('article'),pages=[...article.children]
 const probe=document.querySelector('#probe'),count=document.querySelector('#count')
 let book,src,anchor,index,cols,list,done,timer,geometry,lastWrite
+let ready=false
 function save(){
  const p=src.position(anchor)
  const progress=done&&index+cols>=list.length?book.total:p.offset
@@ -17,6 +19,7 @@ function paint(){
  for(let k=0;k<2;k++){
  const page=k<cols&&list[index+k]
  pages[k].dataset.start=page?page.start:""
+ pages[k].dataset.number=index+k+1
  render(pages[k],page,src.text)
  }
  ink.draw(pages)
@@ -27,17 +30,29 @@ function counter(){
  count.textContent=(index+1)+(right>index+1?'–'+right:'')+' / '+(done?list.length:'…')
 }
 function layout(){
- if(!src||!article.clientHeight)return
- const width=Math.min(...pages.map(p=>p.getBoundingClientRect().width).filter(Boolean))
- const h=pages[0].clientHeight
- const key=[width,h,getComputedStyle(pages[0]).fontSize,pages[1].clientWidth].join('/')
- if(key===geometry)return
- closeCard()
+ if(!ready||!src||!article.clientHeight)return
+ cols=matchMedia('(orientation:landscape)').matches?2:1
+ const gap=cols===2?16:0
+ const zoom=Math.min((article.clientWidth-gap)/cols/800,article.clientHeight/1100)
+ article.style.setProperty('--zoom',zoom)
+ pages.forEach((page,k)=>{
+  page.style.display=k<cols?'block':'none'
+  page.style.left=(article.clientWidth/2+(cols===2?(k-.5)*(800*zoom+gap):0))+'px'
+ })
+ const key=book.font
+ if(key===geometry){
+  if(index>=0){
+   const target=list.findIndex(page=>page.end>anchor)
+   index=Math.floor(Math.max(0,target)/cols)*cols
+   paint();counter()
+  }
+  return
+ }
  geometry=key
+ ink.setFont(key)
  clearTimeout(timer)
- cols=pages[1].clientWidth?2:1
- probe.style.width=width+'px'
- probe.style.height=h+'px'
+ probe.style.width='800px'
+ probe.style.height='1100px'
  list=[]
  done=false
  index=-1
@@ -79,16 +94,21 @@ function turn(d){
 export async function openBook(b,p){
  const rows=await db.chapters.where('id').equals(b.id).sortBy('i')
  if(!rows.length)throw Error('未找到正文')
+ ready=false
  book=b
+ book.font=await lockFont(b)
  src=source(rows,b.type)
  await prepare(b,src.text)
  await ink.load(b.id)
  anchor=src.display(Math.min(b.total-1,p?.offset??0))
  document.querySelector('#title').textContent=b.name
+ await document.fonts.ready
+ ready=true
  geometry=null
  layout()
 }
 export async function leave(){
+ ready=false
  ink.off()
  clearTimeout(timer)
  mode(false)
@@ -101,5 +121,17 @@ export async function leave(){
  ink.setup(turn,mode)
 gestures(article,turn,tap)
 article.tabIndex=0
-new ResizeObserver(layout).observe(article)
-document.addEventListener('typesize',layout)
+let pending
+function resized(){
+ ink.finish()
+ clearTimeout(pending)
+ pending=setTimeout(async()=>{
+  await document.fonts.ready
+  requestAnimationFrame(()=>requestAnimationFrame(layout))
+ },75)
+}
+new ResizeObserver(resized).observe(article)
+window.addEventListener('resize',resized)
+window.addEventListener('orientationchange',resized)
+window.visualViewport?.addEventListener('resize',resized)
+document.addEventListener('bookfont',e=>{if(ready){ink.finish();book.font=e.detail;layout()}})

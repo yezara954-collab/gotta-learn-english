@@ -66,6 +66,7 @@ async function shelf(){
  }),button('删除',async()=>{
  if(!confirm('删除《'+b.name+'》及阅读记录？'))return
  await db.transaction('rw',db.tables,async()=>{
+ await db.fixedInk.where("id").equals(b.id).delete()
  await db.books.delete(b.id)
  await db.ink.where("id").equals(b.id).delete()
  await db.positions.delete(b.id)
@@ -101,7 +102,7 @@ pick('add','book',async file=>{
 })
 pick('restore','json',async file=>{if(await restore(file)){await loadSettings();await shelf();msg('备份已恢复')}})
 $("vocab").onclick=run(()=>study(show))
-$('settings').onclick=run(async()=>{show('prefs');await dates()})
+$('settings').onclick=run(async()=>{show('prefs');$('bookLayers').textContent=(await db.books.toArray()).filter(b=>b.font).map(b=>b.name+' · 当前批注属于：'+b.font+' 字号').join(' ｜ ');await dates()})
 $('export').onclick=run(async()=>{await backup();await dates();msg('已请求下载，请确认 JSON 文件已保存。')})
 for(const b of document.querySelectorAll('.back'))b.onclick=run(async()=>{await leave();await shelf()})
 async function persist(){

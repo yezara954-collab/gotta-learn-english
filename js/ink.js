@@ -9,7 +9,7 @@ function buttons(){
 }
 export async function load(id){
  book=id
- strokes=(await db.ink.where('id').equals(id).toArray()).sort((a,b)=>a.time-b.time)
+ strokes=(await db.fixedInk.where('id').equals(id).toArray()).sort((a,b)=>a.time-b.time)
  past=[];future=[];buttons()
 }
 export function off(){
@@ -53,7 +53,7 @@ function historyStep(from,to,reverse){
 function apply(s,add){
  if(add)strokes.push(s)
  else strokes=strokes.filter(t=>t.key!==s.key)
- const op=add?db.ink.put(s):db.ink.delete(s.key)
+ const op=add?db.fixedInk.put(s):db.fixedInk.delete(s.key)
  op.catch(()=>$('msg').textContent='批注未能保存，请检查剩余空间。')
  buttons()
  repaint()
@@ -76,45 +76,22 @@ function style(ctx,s){
  ctx.strokeStyle=colors[s.color]
  ctx.lineCap='round'
 }
-// Translate neighbouring strokes as one unit, without mutating their saved coordinates.
-function groups(l){
- const boxes=new Map()
- for(const s of strokes){
-  const key=s.points[0][0],r=l.map.get(key)
-  if(!r||!s.points.every(p=>p[0]===key))continue
-  const b=boxes.get(key)||{left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity}
-  for(const [,dx,dy] of s.points){
-   const x=r.x+dx*l.em,y=r.y+dy*l.em
-   b.left=Math.min(b.left,x);b.right=Math.max(b.right,x)
-   b.top=Math.min(b.top,y);b.bottom=Math.max(b.bottom,y)
-  }
-  boxes.set(key,b)
- }
- for(const b of boxes.values()){
-  b.x=Math.max(2-b.left,Math.min(0,l.width-2-b.right))
-  b.y=Math.max(2-b.top,Math.min(0,l.height-2-b.bottom))
- }
- return boxes
-}
+let font
+export function setFont(value){font=value;past=[];future=[];buttons()}
 function repaint(){
- for(const l of layers){
-  l.ctx.clearRect(0,0,l.width,l.height)
-  l.hits=[]
-  l.boxes=groups(l)
-  for(const s of strokes){
-   let prev
-   const first=s.points[0][0]
-   const shift=s.points.every(p=>p[0]===first)?l.boxes.get(first):null
-   style(l.ctx,s)
-   for(const [key,dx,dy,p] of s.points){
-    const r=l.map.get(key)
-    if(!r){prev=null;continue}
-    const pt=[r.x+dx*l.em+(shift?.x||0),r.y+dy*l.em+(shift?.y||0),p]
-    if(prev&&prev.key!==key&&Math.abs(l.map.get(prev.key).y-r.y)>l.em)prev=null
-    pt.key=key
-    segment(l.ctx,prev||pt,pt,s)
-    l.hits.push([prev||pt,pt,s])
-    prev=pt
+ for(const layer of layers){
+  const {ctx}=layer
+  ctx.clearRect(0,0,800,1100)
+  layer.hits=[]
+  for(const stroke of strokes){
+   if(stroke.font!==font||stroke.page!==layer.page)continue
+   style(ctx,stroke)
+   let previous
+   for(const [x,y,pressure] of stroke.points){
+    const point=[x*800,y*1100,pressure]
+    segment(ctx,previous||point,point,stroke)
+    layer.hits.push([previous||point,point,stroke])
+    previous=point
    }
   }
  }
@@ -127,18 +104,12 @@ export function draw(pages){
   const canvas=document.createElement('canvas')
   page.append(canvas)
   const rect=canvas.getBoundingClientRect(),{width,height}=rect
-  const scale=Math.min(devicePixelRatio,2)
+  const scale=Math.min(devicePixelRatio*(window.visualViewport?.scale||1),4)
   canvas.width=Math.ceil(width*scale)
   canvas.height=Math.ceil(height*scale)
   const ctx=canvas.getContext('2d')
-  ctx.scale(scale,scale)
-  const map=new Map()
-  for(const word of page.querySelectorAll('[data-at]')){
-   const r=word.getBoundingClientRect()
-   map.set(+word.dataset.at,{x:r.left-rect.left,y:r.top-rect.top+r.height/2,w:r.width})
-  }
-  if(!map.size)map.set(+page.dataset.start,{x:0,y:0,w:width})
-  const layer={map,ctx,width,height,em:parseFloat(getComputedStyle(page).fontSize)}
+  ctx.scale(canvas.width/800,canvas.height/1100)
+  const layer={ctx,page:Number(page.dataset.number)}
   layers.push(layer)
   canvas.onpointerdown=e=>{
    if(e.pointerType==='touch'&&($('inputKind').value==='pen'||!e.isPrimary||e.width>42||e.height>42))return
@@ -163,7 +134,8 @@ export function draw(pages){
 function move(e){
  const c=current
  if(!c||c.id!==e.pointerId)return
- const x=e.clientX-c.rect.left,y=e.clientY-c.rect.top
+ const x=Math.min(800,Math.max(0,(e.clientX-c.rect.left)*800/c.rect.width))
+ const y=Math.min(1100,Math.max(0,(e.clientY-c.rect.top)*1100/c.rect.height))
  const l=c.layer
  if(c.color==='erase'){
   const hit=l.hits.findLast(([a,b])=>{
@@ -174,46 +146,18 @@ function move(e){
   if(hit)commit(hit[2],false)
   return
  }
- const pt=[x,y,e.pointerType==='pen'?e.pressure:.5]
+ const pt=[x,y,e.pointerType==='pen'?e.pressure:.5,e.timeStamp]
  const last=c.raw.at(-1)||pt
  if(c.raw.length&&Math.hypot(x-last[0],y-last[1])<.4)return
  segment(l.ctx,last,pt,c)
  c.raw.push(pt)
 }
-function finish(){
- const c=current
+export function finish(){
+ const stroke=current
  current=null
- if(!c?.raw.length)return
- const {raw,layer:l,color,size}=c
- function nearest(x,y){
-  let best,dist=Infinity
-  for(const [key,r] of l.map){
-   const d=Math.max(0,r.x-x,x-r.x-r.w)**2+(y-r.y)**2
-   if(d<dist){best=key;dist=d}
-  }
-  return best
- }
- // Only underlines track multiple words. Keep loops, letters and symbols rigid.
- let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
- for(const [x,y] of raw){
-  left=Math.min(left,x);right=Math.max(right,x)
-  top=Math.min(top,y);bottom=Math.max(bottom,y)
- }
- const cx=(left+right)/2,cy=(top+bottom)/2
- const line=right-left>2*l.em&&bottom-top<.55*l.em
- let anchor=nearest(cx,cy)
- if(!line){
-  let best=l.em*.72
-  for(const [key,b] of l.boxes){
-   if(Math.max(right,b.right+b.x)-Math.min(left,b.left+b.x)>9*l.em)continue
-   const d=Math.hypot(Math.max(0,b.left+b.x-right,left-b.right-b.x),Math.max(0,b.top+b.y-bottom,top-b.bottom-b.y))
-   if(d<best){best=d;anchor=key}
-  }
- }
- const offset=line?null:l.boxes.get(anchor)
- const points=raw.map(([x,y,p])=>{
-  const k=line?nearest(x,cy):anchor,r=l.map.get(k)
-  return [k,(x-r.x-(offset?.x||0))/l.em,(y-r.y-(offset?.y||0))/l.em,p]
- })
- commit({key:crypto.randomUUID(),id:book,time:Date.now(),points,color,size},true)
+ if(!stroke?.raw.length)return
+ const {raw,color,size,layer}=stroke
+ const points=raw.map(([x,y,p,t])=>[x/800,y/1100,p,t-raw[0][3]])
+ commit({key:crypto.randomUUID(),id:book,page:layer.page,font,layoutVersion:1,
+  tool:color==='light'?'highlighter':'pen',color,size,time:Date.now(),points},true)
 }

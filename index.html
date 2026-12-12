@@ -16,7 +16,7 @@
 </section>
 <section hidden id="prefs">
 <header><button class="back">返回书架</button><strong>设置</strong></header>
-<h1>阅读</h1><label>字号 <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label> <label>翻页 <select id="direction"><option value="x">左右翻页</option><option value="y">上下整页翻动</option></select></label><h1>备份</h1><p id="last"></p>
+<h1>阅读</h1><div id="bookLayers"></div><p>修改字号会导致已有手写批注错位。每本书按字号独立保存批注。</p><label>新书默认字号 <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label> <label>翻页 <select id="direction"><option value="x">左右翻页</option><option value="y">上下整页翻动</option></select></label><h1>备份</h1><p id="last"></p>
 <button id="export" class="primary">导出全部数据</button> <button id="restore">导入备份</button>
 <input hidden type="file" id="json" accept=".json">
 <p>备份包括书名、提取的正文和阅读位置。请将 JSON 文件保存到「文件」，妥善保管。</p>
@@ -26,7 +26,7 @@
 <header><strong id="title"></strong><div id="tools" hidden><button id="eraser" aria-pressed="false">橡皮擦</button><select id="inputKind" aria-label="输入方式"><option value="pen">仅 Pencil</option><option value="all">手指和笔</option></select><select id="brush" aria-label="笔型"><option value="blue">蓝笔</option><option value="red">红笔</option><option value="black">黑笔</option><option value="light">荧光笔</option></select><select id="weight" aria-label="粗细"><option value="1">细</option><option selected value="2">中</option><option value="4">粗</option></select><button id="undo">撤销</button><button id="redo">重做</button><button id="prev">上一页</button><button id="next">下一页</button></div><span id="count"></span></header>
 <article><div class="page"></div><div class="page"></div></article>
 <div class="page" id="probe" aria-hidden="true"></div>
-<footer><button class="back">返回书架</button><button class="primary" aria-pressed="true" id="reading">阅读</button><button id="pen" aria-pressed="false">笔</button><button id="lookup" aria-pressed="false">查词</button><label>Aa <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label></footer>
+<footer><button class="back">返回书架</button><button class="primary" aria-pressed="true" id="reading">阅读</button><button id="pen" aria-pressed="false">笔</button><button id="lookup" aria-pressed="false">查词</button><label><span id="layerLabel"></span> <select class="font"><option value="18">小</option><option selected value="22">中</option><option value="26">大</option></select></label></footer>
 </section>
 <section hidden id="study"><header><button class="back">返回书架</button><strong>生词本</strong><span id="total"></span></header><div id="workspace"><nav><input id="filter" type="search" placeholder="搜索单词或书名" aria-label="搜索单词或书名"><div id="list"></div></nav><main id="lesson"></main></div></section>
 <aside><div role="alert" id="msg"></div><div id="remind"></div><small id="offline">正在检查离线资源…</small></aside>
