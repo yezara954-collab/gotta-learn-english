@@ -1,3 +1,4 @@
+import {review} from './review.js'
 import {study} from './words.js'
 import {loadSettings} from './settings.js'
 import {db,save} from './db.js'
@@ -102,6 +103,8 @@ pick('add','book',async file=>{
 })
 pick('restore','json',async file=>{if(await restore(file)){await loadSettings();await shelf();msg('备份已恢复')}})
 $("vocab").onclick=run(()=>study(show))
+ document.getElementById("practice").onclick=run(()=>review(show))
+ document.getElementById("reviewBack").onclick=run(()=>study(show))
 $('settings').onclick=run(async()=>{show('prefs');$('bookLayers').textContent=(await db.books.toArray()).filter(b=>b.font).map(b=>b.name+' · 当前批注属于：'+b.font+' 字号').join(' ｜ ');await dates()})
 $('export').onclick=run(async()=>{await backup();await dates();msg('已请求下载，请确认 JSON 文件已保存。')})
 for(const b of document.querySelectorAll('.back'))b.onclick=run(async()=>{await leave();await shelf()})

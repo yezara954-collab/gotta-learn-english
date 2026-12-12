@@ -60,3 +60,9 @@ article .page{position:relative}
 #read article .page{position:absolute;top:50%;width:800px;height:1100px;transform:translate(-50%,-50%) scale(var(--zoom));transform-origin:center;touch-action:pinch-zoom}
 #read article.writing .page{touch-action:none}
 .page,#probe{-webkit-text-size-adjust:none;text-size-adjust:none}
+#reviewCard{max-width:680px;margin:4vh auto;padding:18px}
+#reviewCard h1{font: bold clamp(36px,6vw,64px) Georgia;color:#184aa7;overflow-wrap:anywhere}
+#reviewCard .definition{white-space:pre-line;line-height:1.75}
+#reviewCard small{display:block;margin:12px 0}
+#reviewCard button{margin:8px 8px 8px 0}
+#reviewCard input{font:inherit;max-width:100%;padding:10px;border:1px solid #abcaf4;border-radius:6px}
